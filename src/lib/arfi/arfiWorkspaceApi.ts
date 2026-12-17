@@ -175,11 +175,16 @@ async function googleFetchJson<T>(
     if (
       res.status === 403 &&
       (reason === 'insufficientPermissions' ||
-        statusText === 'PERMISSION_DENIED' &&
-          /insufficient authentication scopes|insufficient permission/i.test(apiMsg))
+        (statusText === 'PERMISSION_DENIED' &&
+          /insufficient authentication scopes|insufficient permission/i.test(apiMsg)))
     ) {
       throw new WorkspaceAuthExpiredError(
-        'Izin tulis Google Sheets/Drive belum aktif pada sesi ini. Silakan klik Hubungkan Ulang untuk menyetujui akses ARFI.'
+        'Izin tulis Google Sheets/Drive belum aktif pada sesi ini. Silakan klik Hubungkan Ulang untuk menyetujui akses edit.'
+      );
+    }
+    if (res.status === 403 && /caller does not have permission/i.test(apiMsg)) {
+      throw new Error(
+        'Akses tulis ditolak (403 — The caller does not have permission). Pastikan akun Google Anda memiliki akses Editor (bukan Viewer) pada file Master Finding / sheet tujuan dan rentangnya tidak terkunci, atau klik "Hubungkan Ulang & Cek Izin" untuk memastikan izin edit Google Sheets sudah dicentang.'
       );
     }
     throw new Error(apiMsg);
@@ -2455,15 +2460,16 @@ export async function executeArfiQuickAdjust(
     ? ''
     : Math.min(dateConfirm + DUE_DATE_OFFSET_DAYS, daysInMonth);
 
-  const batchReqs: Array<Record<string, unknown>> = [];
   if (insertRow > maxRows) {
-    batchReqs.push({
-      appendDimension: {
-        sheetId,
-        dimension: 'ROWS',
-        length: insertRow - maxRows,
+    await spreadsheetBatchUpdate(accessToken, findingFileId, [
+      {
+        appendDimension: {
+          sheetId,
+          dimension: 'ROWS',
+          length: insertRow - maxRows,
+        },
       },
-    });
+    ]);
   }
 
   if (lastDataRow >= 2) {
@@ -2481,20 +2487,21 @@ export async function executeArfiQuickAdjust(
       startColumnIndex: 0,
       endColumnIndex: 10,
     };
-    batchReqs.push(
-      { copyPaste: { source: srcRange, destination: dstRange, pasteType: 'PASTE_FORMAT' } },
-      {
-        copyPaste: {
-          source: srcRange,
-          destination: dstRange,
-          pasteType: 'PASTE_DATA_VALIDATION',
+    try {
+      await spreadsheetBatchUpdate(accessToken, findingFileId, [
+        { copyPaste: { source: srcRange, destination: dstRange, pasteType: 'PASTE_FORMAT' } },
+        {
+          copyPaste: {
+            source: srcRange,
+            destination: dstRange,
+            pasteType: 'PASTE_DATA_VALIDATION',
+          },
         },
-      }
-    );
-  }
-
-  if (batchReqs.length > 0) {
-    await spreadsheetBatchUpdate(accessToken, findingFileId, batchReqs);
+      ]);
+    } catch (err) {
+      if (err instanceof WorkspaceAuthExpiredError) throw err;
+      // Non-fatal if source row format/validation copy is blocked by sheet protection
+    }
   }
 
   await batchUpdateValues(accessToken, findingFileId, [

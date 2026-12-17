@@ -2,16 +2,12 @@ import { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
 import {
-  ClipboardCheck,
-  FileBarChart2,
   FileCheck2,
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
   Menu,
-  Radar,
   ScrollText,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import {
@@ -50,10 +46,6 @@ const NAV_ITEMS: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboar
   { key: 'car', label: 'CAR — Anomaly Review', icon: FileSpreadsheet },
   { key: 'arfi', label: 'ARFI — Auto Finding', icon: FileCheck2 },
   { key: 'sr', label: 'SR — Statement Report', icon: ScrollText },
-  { key: 'notes', label: 'Cek Surat Jalan', icon: ClipboardCheck },
-  { key: 'anomalies', label: 'Deteksi Anomali', icon: Radar },
-  { key: 'findings', label: 'Finding Audit', icon: ShieldCheck },
-  { key: 'recap', label: 'Recap Analyst', icon: FileBarChart2 },
 ];
 
 const TAB_TITLES: Record<TabKey, { breadcrumb: string; title: string }> = {
@@ -123,7 +115,7 @@ function CostControlApp() {
     if (connectingWorkspace) return;
     setConnectingWorkspace(true);
     try {
-      await googleSignInWithWorkspace();
+      await googleSignInWithWorkspace(Boolean(workspaceToken));
     } catch {
       // popup closed or cancelled by user
     } finally {

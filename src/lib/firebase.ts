@@ -58,11 +58,17 @@ export function clearWorkspaceAccessToken(): void {
   notifyTokenListeners(null);
 }
 
-export async function googleSignInWithWorkspace(): Promise<{
+export async function googleSignInWithWorkspace(forceConsent = false): Promise<{
   user: User;
   accessToken: string | null;
 }> {
-  const result = await signInWithPopup(auth, googleProvider);
+  const provider = new GoogleAuthProvider();
+  WORKSPACE_SCOPES.forEach((scope) => provider.addScope(scope));
+  provider.setCustomParameters({
+    prompt: forceConsent ? 'select_account consent' : 'select_account',
+    include_granted_scopes: 'true',
+  });
+  const result = await signInWithPopup(auth, provider);
   const credential = GoogleAuthProvider.credentialFromResult(result);
   const accessToken = credential?.accessToken ?? null;
   cachedWorkspaceAccessToken = accessToken;

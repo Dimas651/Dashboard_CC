@@ -1128,9 +1128,21 @@ export function ArfiModuleView({
         )}
 
         {(loadError || actionError) && (
-          <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-md flex items-start gap-2 text-xs text-red-800">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{loadError || actionError}</span>
+          <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-md flex flex-wrap items-start justify-between gap-2 text-xs text-red-800">
+            <div className="flex items-start gap-2 min-w-0 flex-1">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{loadError || actionError}</span>
+            </div>
+            {/403|permission|izin/i.test(loadError || actionError || '') && (
+              <button
+                type="button"
+                onClick={onConnectWorkspace}
+                disabled={connectingWorkspace}
+                className="shrink-0 px-3 py-1.5 text-xs font-semibold text-red-900 bg-white border border-red-300 hover:bg-red-100 rounded-md cursor-pointer disabled:opacity-50"
+              >
+                {connectingWorkspace ? 'Menghubungkan...' : 'Hubungkan Ulang & Cek Izin'}
+              </button>
+            )}
           </div>
         )}
       </section>
